@@ -1,5 +1,7 @@
 | 版本号 | 安装包大小 | 官方下载直链 |
 | :--- | :--- | :--- |
+| 5.0.16.95149 (Apple Silicon) | 698.93 MB | [https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.16.95149_Apple.dmg](https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.16.95149_Apple.dmg) |
+| 5.0.16.91372 (Intel) | 747.2 MB | [https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.16.91372_Intel.dmg](https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.16.91372_Intel.dmg) |
 | 5.0.13.95049 (Apple Silicon) | 692.64 MB | [https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.13.95049_Apple.dmg](https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.13.95049_Apple.dmg) |
 | 5.0.13.91309 (Intel) | 740.02 MB | [https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.13.91309_Intel.dmg](https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.13.91309_Intel.dmg) |
 | 5.0.12.95037 (Apple Silicon) | 690.81 MB | [https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.12.95037_Apple.dmg](https://dldir1.qq.com/foxmail/wecom-mac/updatebzl/WeCom_5.0.12.95037_Apple.dmg) |
