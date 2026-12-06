@@ -20,6 +20,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Validate script syntax
+        run: python -m py_compile main.py
+
       - name: Check for update and download
         id: check
         env:
@@ -41,7 +44,31 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ steps.check.outputs.tag }}" ${{ steps.check.outputs.artifacts }} \
-            --title "WeCom Mac Version ${{ steps.check.outputs.version }}" \
-            --notes-file build/releaseNote.md \
-            --latest
+          if [ -n "${{ steps.check.outputs.artifacts }}" ]; then
+            if [ "${{ steps.check.outputs.tag_exists }}" = "true" ]; then
+              gh release upload "${{ steps.check.outputs.tag }}" ${{ steps.check.outputs.artifacts }} --clobber
+              gh release edit "${{ steps.check.outputs.tag }}" --notes-file build/releaseNote.md
+            else
+              gh release create "${{ steps.check.outputs.tag }}" ${{ steps.check.outputs.artifacts }} \
+                --title "WeCom Mac Version ${{ steps.check.outputs.version }}" \
+                --notes-file build/releaseNote.md \
+                --latest
+            fi
+          else
+            echo "No new artifacts to publish."
+          fi
+
+      - name: Notify on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          existing=$(gh issue list --repo ${{ github.repository }} --search "Release workflow failing in:title" --state open --json number -q '.[0].number' || true)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo ${{ github.repository }} --body "Still failing: $run_url"
+          else
+            gh issue create --repo ${{ github.repository }} \
+              --title "⚠️ Release workflow failing" \
+              --body "The scheduled release workflow failed. Latest run: $run_url" || true
+          fi

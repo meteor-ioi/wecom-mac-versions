@@ -68,16 +68,24 @@ def update_mac_versions_md(arm_ver, arm_url, intel_ver, intel_url):
                     return f"{round(int(resp.headers.get('Content-Length', 0))/(1024*1024), 2)} MB"
             except:
                 return "-"
-        arm_size = get_size(arm_url)
-        intel_size = get_size(intel_url)
-        new_rows = [
-            f"| {arm_ver} (Apple Silicon) | {arm_size} | [{arm_url}]({arm_url}) |",
-            f"| {intel_ver} (Intel) | {intel_size} | [{intel_url}]({intel_url}) |"
-        ]
+        new_rows = []
+        if f"| {arm_ver} " not in content:
+            new_rows.append(f"| {arm_ver} (Apple Silicon) | {get_size(arm_url)} | [{arm_url}]({arm_url}) |")
+        if f"| {intel_ver} " not in content:
+            new_rows.append(f"| {intel_ver} (Intel) | {get_size(intel_url)} | [{intel_url}]({intel_url}) |")
+        if not new_rows:
+            print("Both Mac versions already recorded in VERSIONS.md, skipping duplicate insert.")
+            return
         for row in reversed(new_rows):
             lines.insert(header_idx + 1, row)
         versions_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        print(f"Updated VERSIONS.md with Mac version {arm_ver}")
+        print(f"Updated VERSIONS.md with Mac version(s): {', '.join(new_rows)}")
+
+def version_recorded(version):
+    versions_file = Path("VERSIONS.md")
+    if not versions_file.exists():
+        return False
+    return f"| {version} " in versions_file.read_text(encoding="utf-8")
 
 def main():
     repo = os.getenv("GITHUB_REPOSITORY", "meteor-ioi/wecom-mac-versions")
@@ -93,39 +101,45 @@ def main():
     print(f"Official latest Mac versions -> Apple Silicon: {arm_ver}, Intel: {intel_ver}")
     tag = f"v{arm_ver}"
 
-    exists = check_release_exists(repo, tag)
-    updated = not exists
+    tag_exists = check_release_exists(repo, tag)
+    arm_recorded = version_recorded(arm_ver)
+    intel_recorded = version_recorded(intel_ver)
+    updated = not (arm_recorded and intel_recorded)
 
     build_dir = Path("build")
     build_dir.mkdir(exist_ok=True)
     artifacts = []
 
     if updated:
-        print(f"New Mac version detected! Preparing release for {tag}...")
-        arm_path = build_dir / f"WeCom_{arm_ver}_Apple.dmg"
-        arm_sha = download_and_hash(arm_url, arm_path)
-        artifacts.append(str(arm_path))
+        print(f"New Mac version detected (arm_recorded={arm_recorded}, intel_recorded={intel_recorded}). Preparing release for {tag}...")
+        arm_sha = ""
+        intel_sha = ""
+        if not arm_recorded:
+            arm_path = build_dir / f"WeCom_{arm_ver}_Apple.dmg"
+            arm_sha = download_and_hash(arm_url, arm_path)
+            artifacts.append(str(arm_path))
 
-        intel_path = build_dir / f"WeCom_{intel_ver}_Intel.dmg"
-        intel_sha = download_and_hash(intel_url, intel_path)
-        artifacts.append(str(intel_path))
+        if not intel_recorded:
+            intel_path = build_dir / f"WeCom_{intel_ver}_Intel.dmg"
+            intel_sha = download_and_hash(intel_url, intel_path)
+            artifacts.append(str(intel_path))
 
         release_note = (
             f"## WeCom Mac Version {arm_ver}\n\n"
             f"### 🍏 Apple Silicon (M1/M2/M3/M4)\n"
             f"- **Version**: `{arm_ver}`\n"
             f"- **Download URL**: [{arm_url}]({arm_url})\n"
-            f"- **SHA-256**: `{arm_sha}`\n\n"
+            f"- **SHA-256**: `{arm_sha or 'unchanged, not re-uploaded'}`\n\n"
             f"### 💻 Intel x86_64\n"
             f"- **Version**: `{intel_ver}`\n"
             f"- **Download URL**: [{intel_url}]({intel_url})\n"
-            f"- **SHA-256**: `{intel_sha}`\n"
+            f"- **SHA-256**: `{intel_sha or 'unchanged, not re-uploaded'}`\n"
         )
         (build_dir / "releaseNote.md").write_text(release_note, encoding="utf-8")
         update_mac_versions_md(arm_ver, arm_url, intel_ver, intel_url)
         print("Release note generated.")
     else:
-        print(f"Release {tag} already exists. No update required.")
+        print(f"Release {tag} already exists and both versions recorded. No update required.")
 
     github_output = os.getenv("GITHUB_OUTPUT")
     if github_output:
@@ -133,6 +147,7 @@ def main():
             f.write(f"updated={str(updated).lower()}\n")
             f.write(f"version={arm_ver}\n")
             f.write(f"tag={tag}\n")
+            f.write(f"tag_exists={str(tag_exists).lower()}\n")
             f.write(f"artifacts={' '.join(artifacts)}\n")
 
 if __name__ == "__main__":
