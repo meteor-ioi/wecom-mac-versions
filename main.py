@@ -76,9 +76,7 @@ def update_mac_versions_md(arm_ver, arm_url, intel_ver, intel_url):
         ]
         for row in reversed(new_rows):
             lines.insert(header_idx + 1, row)
-        versions_file.write_text("
-".join(lines) + "
-", encoding="utf-8")
+        versions_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"Updated VERSIONS.md with Mac version {arm_ver}")
 
 def main():
